@@ -1,0 +1,30 @@
+postcode_prefix,zone_type,local_authority,deprivation_quintile
+G1,Glasgow Core,Glasgow City,2
+G2,Glasgow Core,Glasgow City,2
+G3,Glasgow Core,Glasgow City,3
+G4,Glasgow Core,Glasgow City,2
+G5,Glasgow Core,Glasgow City,1
+G11,Glasgow Core,Glasgow City,3
+G12,Glasgow Core,Glasgow City,4
+G20,Glasgow Core,Glasgow City,1
+G21,Glasgow Core,Glasgow City,1
+G31,Glasgow Core,Glasgow City,1
+G32,Glasgow Core,Glasgow City,1
+G41,Glasgow Core,Glasgow City,3
+G42,Glasgow Core,Glasgow City,2
+G44,Glasgow Core,Glasgow City,3
+PA1,Greater Glasgow / Adjacent,Renfrewshire,2
+PA2,Greater Glasgow / Adjacent,Renfrewshire,3
+PA3,Greater Glasgow / Adjacent,Renfrewshire,3
+G61,Greater Glasgow / Adjacent,East Dunbartonshire,5
+G62,Greater Glasgow / Adjacent,East Dunbartonshire,5
+G64,Greater Glasgow / Adjacent,East Dunbartonshire,4
+G66,Greater Glasgow / Adjacent,East Dunbartonshire,4
+G81,Greater Glasgow / Adjacent,West Dunbartonshire,2
+ML1,Greater Glasgow / Adjacent,North Lanarkshire,2
+ML3,Greater Glasgow / Adjacent,South Lanarkshire,3
+EH1,Rest of Scotland,City of Edinburgh,4
+EH8,Rest of Scotland,City of Edinburgh,3
+AB10,Rest of Scotland,Aberdeen City,4
+DD1,Rest of Scotland,Dundee City,2
+FK8,Rest of Scotland,Stirling,4
