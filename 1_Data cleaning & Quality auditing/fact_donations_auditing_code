@@ -1,0 +1,52 @@
+-- 1.1a. Tổng quan số lượng từng loại lỗi trên fact_donations
+SELECT
+  COUNT(*) AS total_rows,
+  COUNT(*) - COUNT(DISTINCT NULLIF(TRIM(donation_id), '')) AS dup_or_missing_donation_id,
+  SUM(CASE WHEN donation_id IS NULL OR TRIM(donation_id) = '' THEN 1 ELSE 0 END) AS missing_donation_id,
+  SUM(CASE WHEN person_id IS NULL OR TRIM(person_id) = '' THEN 1 ELSE 0 END) AS missing_person_id,
+  SUM(CASE WHEN donation_date IS NULL OR TRIM(donation_date) = '' THEN 1 ELSE 0 END) AS missing_donation_date,
+  SUM(CASE WHEN donation_date IS NOT NULL AND TRIM(donation_date) != ''
+            AND DATE(TRIM(donation_date)) IS NULL THEN 1 ELSE 0 END) AS invalid_date_format,
+  SUM(CASE WHEN amount_gbp IS NULL OR TRIM(CAST(amount_gbp AS TEXT)) = '' THEN 1 ELSE 0 END) AS missing_amount,
+  SUM(CASE WHEN INSTR(CAST(amount_gbp AS TEXT), '£') > 0 THEN 1 ELSE 0 END) AS has_pound_symbol,
+  SUM(CASE WHEN amount_gbp IS NOT NULL AND TRIM(CAST(amount_gbp AS TEXT)) != ''
+            AND CAST(REPLACE(TRIM(CAST(amount_gbp AS TEXT)), '£', '') AS REAL) <= 0 THEN 1 ELSE 0 END) AS non_positive_amount,
+  SUM(CASE WHEN giving_type IS NULL OR TRIM(giving_type) = '' THEN 1 ELSE 0 END) AS missing_giving_type,
+  SUM(CASE WHEN channel IS NULL OR TRIM(channel) = '' THEN 1 ELSE 0 END) AS missing_channel,
+  SUM(CASE WHEN campaign_code IS NULL OR TRIM(campaign_code) = '' THEN 1 ELSE 0 END) AS missing_campaign_code,
+  SUM(CASE WHEN payment_status IS NULL OR TRIM(payment_status) = '' THEN 1 ELSE 0 END) AS missing_payment_status,
+  SUM(
+  CASE WHEN
+    (donation_id IS NOT NULL AND donation_id != TRIM(donation_id))
+    OR (person_id IS NOT NULL AND person_id != TRIM(person_id))
+    OR (giving_type IS NOT NULL AND giving_type != TRIM(giving_type))
+    OR (channel IS NOT NULL AND channel != TRIM(channel))
+    OR (campaign_code IS NOT NULL AND campaign_code != TRIM(campaign_code))
+    OR (payment_status IS NOT NULL AND payment_status != TRIM(payment_status))
+    OR (amount_gbp IS NOT NULL AND
+        CAST(amount_gbp AS TEXT) != TRIM(CAST(amount_gbp AS TEXT)))
+  THEN 1 ELSE 0 END
+) AS has_whitespace_issues
+FROM fact_donations;
+
+-- 1.1b. Phân bổ trạng thái thanh toán & kiểm tra khóa ngoại không khớp
+SELECT
+  COALESCE(NULLIF(TRIM(payment_status), ''), '[MISSING]') AS payment_status_clean,
+  COUNT(*) AS row_count,
+  SUM(CASE WHEN CAST(REPLACE(TRIM(CAST(amount_gbp AS TEXT)), '£', '') AS REAL) > 0 THEN 1 ELSE 0 END) AS positive_amount_rows
+FROM fact_donations
+GROUP BY 1
+ORDER BY row_count DESC;
+
+-- Kiểm tra campaign_code hoặc person_id không tồn tại ở bảng dim
+SELECT 'orphan_campaign_code' AS check_type, COUNT(*) AS issue_rows
+FROM fact_donations d
+LEFT JOIN dim_campaigns c ON UPPER(TRIM(d.campaign_code)) = UPPER(TRIM(c.campaign_code))
+WHERE TRIM(d.campaign_code) != '' AND c.campaign_code IS NULL
+
+UNION ALL
+
+SELECT 'orphan_person_id' AS check_type, COUNT(*) AS issue_rows
+FROM fact_donations d
+LEFT JOIN dim_supporters_volunteers p ON UPPER(TRIM(d.person_id)) = UPPER(TRIM(p.person_id))
+WHERE TRIM(d.person_id) != '' AND p.person_id IS NULL;
