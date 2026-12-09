@@ -1,0 +1,40 @@
+-- 2.1a. Overall
+SELECT
+  COUNT(*) AS total_rows,
+  COUNT(*) - COUNT(DISTINCT NULLIF(TRIM(shift_id), '')) AS dup_or_missing_shift_id,
+  SUM(CASE WHEN shift_id IS NULL OR TRIM(shift_id) = '' THEN 1 ELSE 0 END) AS missing_shift_id,
+  SUM(CASE WHEN person_id IS NULL OR TRIM(person_id) = '' THEN 1 ELSE 0 END) AS missing_person_id,
+  SUM(CASE WHEN shift_date IS NULL OR TRIM(shift_date) = '' THEN 1 ELSE 0 END) AS missing_shift_date,
+  SUM(CASE WHEN shift_date IS NOT NULL AND TRIM(shift_date) != ''
+            AND DATE(TRIM(shift_date)) IS NULL THEN 1 ELSE 0 END) AS invalid_shift_date,
+  SUM(CASE WHEN hours_logged IS NULL OR TRIM(CAST(hours_logged AS TEXT)) = '' THEN 1 ELSE 0 END) AS missing_hours,
+  SUM(CASE WHEN hours_logged IS NOT NULL AND TRIM(CAST(hours_logged AS TEXT)) != ''
+            AND CAST(TRIM(CAST(hours_logged AS TEXT)) AS REAL) <= 0 THEN 1 ELSE 0 END) AS non_positive_hours,
+  SUM(CASE WHEN hours_logged IS NOT NULL AND TRIM(CAST(hours_logged AS TEXT)) != ''
+            AND CAST(TRIM(CAST(hours_logged AS TEXT)) AS REAL) > 24 THEN 1 ELSE 0 END) AS outlier_hours_gt_24,
+  SUM(CASE WHEN activity_type IS NULL OR TRIM(activity_type) = '' THEN 1 ELSE 0 END) AS missing_activity_type,
+  SUM(CASE WHEN shift_status IS NULL OR TRIM(shift_status) = '' THEN 1 ELSE 0 END) AS missing_shift_status,
+  SUM(CASE WHEN shift_id != TRIM(shift_id)
+             OR person_id != TRIM(person_id)
+             OR activity_type != TRIM(activity_type)
+             OR shift_status != TRIM(shift_status)
+             OR location_postcode != TRIM(location_postcode) THEN 1 ELSE 0 END) AS has_whitespace_issues
+FROM fact_volunteer_shifts;
+
+-- 2.1b. Seperate COMPLETED from CANCELLED/NO-SHOW
+SELECT
+  COALESCE(NULLIF(TRIM(shift_status), ''), '[MISSING]') AS shift_status_clean,
+  COUNT(*) AS shift_count,
+ ROUND(
+  SUM(
+    CASE
+      WHEN UPPER(TRIM(shift_status)) = 'COMPLETED'
+       AND CAST(TRIM(CAST(hours_logged AS TEXT)) AS REAL) BETWEEN 0.1 AND 24
+      THEN CAST(TRIM(CAST(hours_logged AS TEXT)) AS REAL)
+      ELSE 0
+    END
+  ), 1
+) AS valid_hours_sum
+FROM fact_volunteer_shifts
+GROUP BY 1
+ORDER BY shift_count DESC;
