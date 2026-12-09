@@ -1,4 +1,4 @@
--- 1.1a. Tổng quan số lượng từng loại lỗi trên fact_donations
+-- 1.1a. Overall
 SELECT
   COUNT(*) AS total_rows,
   COUNT(*) - COUNT(DISTINCT NULLIF(TRIM(donation_id), '')) AS dup_or_missing_donation_id,
@@ -29,7 +29,7 @@ SELECT
 ) AS has_whitespace_issues
 FROM fact_donations;
 
--- 1.1b. Phân bổ trạng thái thanh toán & kiểm tra khóa ngoại không khớp
+-- 1.1b. Payment status & Inconsistent foreign key
 SELECT
   COALESCE(NULLIF(TRIM(payment_status), ''), '[MISSING]') AS payment_status_clean,
   COUNT(*) AS row_count,
@@ -38,7 +38,7 @@ FROM fact_donations
 GROUP BY 1
 ORDER BY row_count DESC;
 
--- Kiểm tra campaign_code hoặc person_id không tồn tại ở bảng dim
+-- Non-existed campaign_code and person_id
 SELECT 'orphan_campaign_code' AS check_type, COUNT(*) AS issue_rows
 FROM fact_donations d
 LEFT JOIN dim_campaigns c ON UPPER(TRIM(d.campaign_code)) = UPPER(TRIM(c.campaign_code))
