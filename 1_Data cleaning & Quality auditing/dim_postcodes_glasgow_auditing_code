@@ -1,0 +1,18 @@
+SELECT
+  COUNT(*) AS total_rows,
+  COUNT(*) - COUNT(DISTINCT NULLIF(UPPER(TRIM(postcode_prefix)), '')) AS dup_or_missing_prefix,
+  SUM(CASE WHEN postcode_prefix IS NULL OR TRIM(postcode_prefix) = '' THEN 1 ELSE 0 END) AS missing_prefix,
+  SUM(CASE WHEN TRIM(postcode_prefix) != UPPER(TRIM(postcode_prefix)) THEN 1 ELSE 0 END) AS lowercase_prefix,
+  SUM(CASE WHEN zone_type IS NULL OR TRIM(zone_type) = '' THEN 1 ELSE 0 END) AS missing_zone_type,
+  SUM(CASE WHEN local_authority IS NULL OR TRIM(local_authority) = '' THEN 1 ELSE 0 END) AS missing_local_authority,
+  SUM(CASE WHEN deprivation_quintile IS NULL OR TRIM(CAST(deprivation_quintile AS TEXT)) = '' THEN 1 ELSE 0 END) AS missing_quintile,
+  SUM(CASE
+    WHEN TRIM(CAST(deprivation_quintile AS TEXT)) = ''
+      OR TRIM(CAST(deprivation_quintile AS TEXT)) GLOB '*[^0-9]*'
+      OR CAST(TRIM(CAST(deprivation_quintile AS TEXT)) AS REAL) NOT IN (1, 2, 3, 4, 5)
+    THEN 1 ELSE 0
+END) AS invalid_or_outlier_quintile,
+  SUM(CASE WHEN postcode_prefix != TRIM(postcode_prefix)
+             OR zone_type != TRIM(zone_type)
+             OR local_authority != TRIM(local_authority) THEN 1 ELSE 0 END) AS has_whitespace_issues
+FROM dim_postcodes_glasgow;
