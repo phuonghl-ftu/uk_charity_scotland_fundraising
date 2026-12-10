@@ -1,0 +1,29 @@
+-- 3.1a. Overall
+SELECT
+  COUNT(*) AS total_rows,
+  COUNT(DISTINCT NULLIF(UPPER(TRIM(person_id)), '')) AS unique_person_ids,
+  COUNT(*) - COUNT(DISTINCT NULLIF(UPPER(TRIM(person_id)), '')) AS duplicate_or_missing_person_id,
+  SUM(CASE WHEN person_id IS NULL OR TRIM(person_id) = '' THEN 1 ELSE 0 END) AS missing_person_id,
+  SUM(CASE WHEN full_name IS NULL OR TRIM(full_name) = '' THEN 1 ELSE 0 END) AS missing_full_name,
+  SUM(CASE WHEN join_date IS NULL OR TRIM(join_date) = '' THEN 1 ELSE 0 END) AS missing_join_date,
+  SUM(CASE WHEN join_date IS NOT NULL AND TRIM(join_date) != ''
+            AND DATE(TRIM(join_date)) IS NULL THEN 1 ELSE 0 END) AS invalid_join_date,
+  SUM(CASE WHEN postcode_raw IS NULL OR TRIM(postcode_raw) = '' THEN 1 ELSE 0 END) AS missing_postcode,
+  SUM(CASE WHEN postcode_raw IS NOT NULL AND TRIM(postcode_raw) != ''
+            AND TRIM(postcode_raw) != UPPER(TRIM(postcode_raw)) THEN 1 ELSE 0 END) AS lowercase_postcode,
+  SUM(CASE WHEN acquisition_channel IS NULL OR TRIM(acquisition_channel) = '' THEN 1 ELSE 0 END) AS missing_channel,
+  SUM(CASE WHEN role_category IS NULL OR TRIM(role_category) = '' THEN 1 ELSE 0 END) AS missing_role_category,
+  SUM(CASE WHEN person_id != TRIM(person_id)
+             OR full_name != TRIM(full_name)
+             OR COALESCE(postcode_raw, '') != TRIM(COALESCE(postcode_raw, ''))
+             OR acquisition_channel != TRIM(acquisition_channel)
+             OR role_category != TRIM(role_category) THEN 1 ELSE 0 END) AS has_whitespace_issues
+FROM dim_supporters_volunteers;
+
+-- 3.1b. Spelling errors in acquisition_channel
+SELECT
+  TRIM(acquisition_channel) AS raw_trimmed_channel,
+  COUNT(*) AS row_count
+FROM dim_supporters_volunteers
+GROUP BY 1
+ORDER BY row_count DESC;
