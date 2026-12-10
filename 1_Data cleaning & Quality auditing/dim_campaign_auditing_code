@@ -1,0 +1,122 @@
+SELECT
+  COUNT(*) AS total_rows,
+
+  COUNT(*) - COUNT(DISTINCT NULLIF(UPPER(TRIM(campaign_code)), ''))
+    AS dup_or_missing_campaign_code,
+
+  SUM(CASE
+    WHEN campaign_code IS NULL OR TRIM(campaign_code) = ''
+    THEN 1 ELSE 0
+  END) AS missing_campaign_code,
+
+  SUM(CASE
+    WHEN TRIM(campaign_code) != UPPER(TRIM(campaign_code))
+    THEN 1 ELSE 0
+  END) AS lowercase_campaign_code,
+
+  SUM(CASE
+    WHEN campaign_name IS NULL OR TRIM(campaign_name) = ''
+    THEN 1 ELSE 0
+  END) AS missing_campaign_name,
+
+  -- Missing dates
+  SUM(CASE
+    WHEN start_date IS NULL OR TRIM(start_date) = ''
+      OR end_date IS NULL OR TRIM(end_date) = ''
+    THEN 1 ELSE 0
+  END) AS missing_dates,
+
+  -- Invalid dates: exclude missing values
+  SUM(CASE
+    WHEN (
+      start_date IS NOT NULL
+      AND TRIM(start_date) != ''
+      AND DATE(TRIM(start_date)) IS NULL
+    )
+    OR (
+      end_date IS NOT NULL
+      AND TRIM(end_date) != ''
+      AND DATE(TRIM(end_date)) IS NULL
+    )
+    THEN 1 ELSE 0
+  END) AS invalid_date_format,
+
+  -- Start date after end date
+  SUM(CASE
+    WHEN DATE(TRIM(start_date)) > DATE(TRIM(end_date))
+    THEN 1 ELSE 0
+  END) AS start_after_end_date,
+
+  -- Missing target
+  SUM(CASE
+    WHEN target_gbp IS NULL
+      OR TRIM(CAST(target_gbp AS TEXT)) = ''
+    THEN 1 ELSE 0
+  END) AS missing_target_gbp,
+
+  -- Pound symbol
+  SUM(CASE
+    WHEN INSTR(CAST(target_gbp AS TEXT), '£') > 0
+    THEN 1 ELSE 0
+  END) AS target_has_pound_symbol,
+
+  -- Invalid target format
+  SUM(CASE
+    WHEN target_gbp IS NOT NULL
+      AND TRIM(CAST(target_gbp AS TEXT)) != ''
+      AND (
+        REPLACE(TRIM(CAST(target_gbp AS TEXT)), '£', '') = ''
+        OR REPLACE(TRIM(CAST(target_gbp AS TEXT)), '£', '') GLOB '*[^0-9.]*'
+        OR (
+          LENGTH(REPLACE(TRIM(CAST(target_gbp AS TEXT)), '£', ''))
+          - LENGTH(REPLACE(
+              REPLACE(TRIM(CAST(target_gbp AS TEXT)), '£', ''),
+              '.', ''
+            ))
+        ) > 1
+      )
+    THEN 1 ELSE 0
+  END) AS invalid_target_gbp_format,
+
+  -- Non-positive target: only check valid numeric formats
+  SUM(CASE
+    WHEN target_gbp IS NOT NULL
+      AND TRIM(CAST(target_gbp AS TEXT)) != ''
+      AND REPLACE(TRIM(CAST(target_gbp AS TEXT)), '£', '') != ''
+      AND REPLACE(TRIM(CAST(target_gbp AS TEXT)), '£', '') NOT GLOB '*[^0-9.]*'
+      AND (
+        LENGTH(REPLACE(TRIM(CAST(target_gbp AS TEXT)), '£', ''))
+        - LENGTH(REPLACE(
+            REPLACE(TRIM(CAST(target_gbp AS TEXT)), '£', ''),
+            '.', ''
+          ))
+      ) <= 1
+      AND CAST(REPLACE(TRIM(CAST(target_gbp AS TEXT)), '£', '') AS REAL) <= 0
+    THEN 1 ELSE 0
+  END) AS non_positive_target_gbp,
+
+  -- Outlier target: only check valid numeric formats
+  SUM(CASE
+    WHEN target_gbp IS NOT NULL
+      AND TRIM(CAST(target_gbp AS TEXT)) != ''
+      AND REPLACE(TRIM(CAST(target_gbp AS TEXT)), '£', '') != ''
+      AND REPLACE(TRIM(CAST(target_gbp AS TEXT)), '£', '') NOT GLOB '*[^0-9.]*'
+      AND (
+        LENGTH(REPLACE(TRIM(CAST(target_gbp AS TEXT)), '£', ''))
+        - LENGTH(REPLACE(
+            REPLACE(TRIM(CAST(target_gbp AS TEXT)), '£', ''),
+            '.', ''
+          ))
+      ) <= 1
+      AND CAST(REPLACE(TRIM(CAST(target_gbp AS TEXT)), '£', '') AS REAL) > 10000000
+    THEN 1 ELSE 0
+  END) AS outlier_target_gbp,
+
+  -- Whitespace issues
+  SUM(CASE
+    WHEN campaign_code != TRIM(campaign_code)
+      OR campaign_name != TRIM(campaign_name)
+    THEN 1 ELSE 0
+  END) AS has_whitespace_issues
+
+FROM dim_campaigns;
