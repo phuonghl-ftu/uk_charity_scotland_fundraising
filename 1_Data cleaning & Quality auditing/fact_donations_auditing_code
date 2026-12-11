@@ -1,4 +1,4 @@
--- 1.1a. Overall
+-- 1.1a. Total errors by types
 SELECT
   COUNT(*) AS total_rows,
   COUNT(*) - COUNT(DISTINCT NULLIF(TRIM(donation_id), '')) AS dup_or_missing_donation_id,
