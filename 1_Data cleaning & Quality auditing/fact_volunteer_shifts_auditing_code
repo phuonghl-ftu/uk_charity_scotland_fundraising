@@ -11,7 +11,7 @@ SELECT
   SUM(CASE WHEN hours_logged IS NOT NULL
          AND TRIM(CAST(hours_logged AS TEXT)) != ''
          AND (CAST(TRIM(CAST(hours_logged AS TEXT)) AS REAL) <= 0 OR CAST(TRIM(CAST(hours_logged AS TEXT)) AS REAL) > 24)
-        THEN 1 ELSE 0 END) AS invalid_hours,
+        THEN 1 ELSE 0 END) AS invalid_hours_logged,
   SUM(CASE WHEN activity_type IS NULL OR TRIM(activity_type) = '' THEN 1 ELSE 0 END) AS missing_activity_type,
   SUM(CASE WHEN shift_status IS NULL OR TRIM(shift_status) = '' THEN 1 ELSE 0 END) AS missing_shift_status,
   SUM(CASE WHEN shift_id != TRIM(shift_id)
