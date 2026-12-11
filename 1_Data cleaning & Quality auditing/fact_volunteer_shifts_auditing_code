@@ -34,3 +34,13 @@ SELECT
 FROM fact_volunteer_shifts
 GROUP BY 1
 ORDER BY shift_count DESC;
+
+-- 3. Inconsistent foreign key
+SELECT
+    'orphan_person_id' AS check_type,
+    COUNT(*) AS issue_rows
+FROM fact_volunteer_shifts s
+LEFT JOIN dim_supporters_volunteers p
+    ON UPPER(TRIM(s.person_id)) = UPPER(TRIM(p.person_id))
+WHERE TRIM(s.person_id) != ''
+  AND p.person_id IS NULL;
