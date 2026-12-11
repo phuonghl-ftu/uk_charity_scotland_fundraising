@@ -1,4 +1,4 @@
--- 1.1a. Total errors by types
+-- 1. Total errors by types
 SELECT
   COUNT(*) AS total_rows,
   COUNT(*) - COUNT(DISTINCT NULLIF(TRIM(donation_id), '')) AS dup_or_missing_donation_id,
@@ -29,7 +29,7 @@ SELECT
 ) AS has_whitespace_issues
 FROM fact_donations;
 
--- 1.1b. Payment status & Inconsistent foreign key
+-- 2. Payment status & Inconsistent foreign key
 SELECT
   COALESCE(NULLIF(TRIM(payment_status), ''), '[MISSING]') AS payment_status_clean,
   COUNT(*) AS row_count,
