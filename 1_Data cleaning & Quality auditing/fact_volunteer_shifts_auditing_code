@@ -7,6 +7,7 @@ SELECT
   SUM(CASE WHEN shift_date IS NULL OR TRIM(shift_date) = '' THEN 1 ELSE 0 END) AS missing_shift_date,
   SUM(CASE WHEN shift_date IS NOT NULL AND TRIM(shift_date) != ''
             AND DATE(TRIM(shift_date)) IS NULL THEN 1 ELSE 0 END) AS invalid_shift_date,
+  SUM(CASE WHEN hours_logged IS NULL OR TRIM(hours_logged) = '' THEN 1 ELSE 0 END) AS missing_hours_logged,
   SUM(CASE WHEN hours_logged IS NOT NULL
          AND TRIM(CAST(hours_logged AS TEXT)) != ''
          AND (CAST(TRIM(CAST(hours_logged AS TEXT)) AS REAL) <= 0 OR CAST(TRIM(CAST(hours_logged AS TEXT)) AS REAL) > 24)
