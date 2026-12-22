@@ -1,0 +1,61 @@
+DROP TABLE IF EXISTS fact_donations_clean;
+
+CREATE TABLE fact_donations_clean AS
+WITH
+  -- 1. 
+  deduplicated AS (
+    SELECT
+      *,
+      ROW_NUMBER() OVER (
+        PARTITION BY donation_id
+        ORDER BY donation_date ASC
+      ) AS rn
+    FROM fact_donations
+  ),
+
+  -- 2. 
+  standardized AS (
+    SELECT
+      donation_id,
+      person_id,
+      donation_date,
+      amount_gbp AS amount_gbp_raw,
+      CASE
+        WHEN amount_gbp IS NULL OR TRIM(CAST(amount_gbp AS TEXT)) = '' THEN NULL
+        ELSE CAST(REPLACE(TRIM(CAST(amount_gbp AS TEXT)), '£', '') AS REAL)
+      END AS amount_gbp_clean,
+      TRIM(giving_type) AS giving_type,
+      TRIM(channel) AS channel,
+      TRIM(campaign_code) AS campaign_code,
+      TRIM(payment_status) AS payment_status
+    FROM deduplicated
+    WHERE rn = 1
+  )
+
+-- 3.
+SELECT
+  donation_id,
+  person_id,
+  donation_date,
+  amount_gbp_raw,
+  amount_gbp_clean,
+  giving_type,
+  channel,
+  campaign_code,
+  payment_status,
+  CASE
+    WHEN amount_gbp_clean IS NULL THEN 'Missing'
+    WHEN amount_gbp_clean <= 0 THEN 'Non-positive (<=0)'
+    ELSE 'Valid'
+  END AS amount_status,
+  CASE
+    WHEN payment_status IN ('Refunded', 'Failed') THEN 1
+    ELSE 0
+  END AS is_refunded_or_failed,
+  CASE
+    WHEN payment_status = 'Completed'
+         AND amount_gbp_clean IS NOT NULL
+         AND amount_gbp_clean > 0 THEN 1
+    ELSE 0
+  END AS is_valid_revenue
+FROM standardized;
