@@ -1,0 +1,2 @@
+total_rows,dup_or_missing_campaign_code,missing_campaign_code,lowercase_campaign_code,missing_campaign_name,missing_dates,invalid_date_format,start_after_end_date,missing_target_gbp,target_has_pound_symbol,invalid_target_gbp_format,non_positive_target_gbp,outlier_target_gbp,has_whitespace_issues
+7,0,0,0,0,0,0,0,0,0,0,0,0,0
