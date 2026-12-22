@@ -1,0 +1,58 @@
+DROP TABLE IF EXISTS fact_volunteer_shifts_clean;
+
+CREATE TABLE fact_volunteer_shifts_clean AS
+WITH parsed AS (
+  SELECT
+    shift_id,
+    person_id,
+    shift_date,
+    activity_type,
+    UPPER(TRIM(location_postcode)) AS location_postcode,
+    TRIM(shift_status) AS shift_status,
+    hours_logged AS hours_logged_raw,
+    CASE
+      WHEN hours_logged IS NULL OR TRIM(CAST(hours_logged AS TEXT)) = '' THEN NULL
+      WHEN CAST(hours_logged AS REAL) IS NULL
+           AND TRIM(CAST(hours_logged AS TEXT)) NOT GLOB '*[0-9]*' THEN NULL
+      ELSE CAST(hours_logged AS REAL)
+    END AS hours_num
+  FROM fact_volunteer_shifts
+)
+SELECT
+  shift_id,
+  person_id,
+  shift_date,
+  activity_type,
+  location_postcode,
+  shift_status,
+  hours_logged_raw,
+  CASE
+    WHEN shift_status = 'Completed'
+         AND hours_num IS NOT NULL
+         AND hours_num >= 0
+         AND hours_num <= 24 THEN ROUND(hours_num, 1)
+    WHEN shift_status IN ('No-Show', 'Cancelled') THEN 0.0
+    ELSE NULL
+  END AS hours_clean,
+  CASE
+    WHEN shift_status = 'Completed'
+         AND hours_num IS NOT NULL
+         AND hours_num >= 0
+         AND hours_num <= 24 THEN 1
+    ELSE 0
+  END AS is_valid_for_kpi,
+  TRIM(
+    (CASE WHEN hours_logged_raw IS NULL OR TRIM(CAST(hours_logged_raw AS TEXT)) = '' THEN 'MISSING_HOURS ' ELSE '' END) ||
+    (CASE WHEN hours_logged_raw IS NOT NULL AND TRIM(CAST(hours_logged_raw AS TEXT)) != ''
+               AND (hours_num IS NULL OR hours_num < 0 OR hours_num > 24)
+          THEN CASE
+                 WHEN hours_num < 0 THEN 'NEGATIVE_HOURS '
+                 WHEN hours_num > 24 THEN 'OVER_24H_OUTLIER '
+                 ELSE 'BAD_FORMAT '
+               END
+          ELSE '' END) ||
+    (CASE WHEN shift_status = 'No-Show' THEN 'STATUS_NO_SHOW'
+          WHEN shift_status = 'Cancelled' THEN 'STATUS_CANCELLED'
+          ELSE '' END)
+  ) AS dq_flag
+FROM parsed;
