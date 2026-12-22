@@ -1,0 +1,66 @@
+DROP TABLE IF EXISTS dim_supporters_volunteers_clean;
+
+CREATE TABLE dim_supporters_volunteers_clean AS
+WITH deduped AS (
+  SELECT
+    person_id,
+    full_name,
+    join_date,
+    postcode_raw,
+    acquisition_channel,
+    role_category,
+    ROW_NUMBER() OVER (
+      PARTITION BY person_id
+      ORDER BY
+        CASE WHEN postcode_raw IS NOT NULL AND TRIM(postcode_raw) <> '' THEN 0 ELSE 1 END,
+        join_date ASC
+    ) AS rn
+  FROM dim_supporters_volunteers
+),
+normalized AS (
+  SELECT
+    person_id,
+    full_name,
+    join_date,
+    postcode_raw,
+    acquisition_channel,
+    role_category,
+    CASE
+      WHEN postcode_raw IS NULL OR TRIM(postcode_raw) = '' THEN 1
+      ELSE 0
+    END AS flag_missing_postcode,
+    CASE
+      WHEN postcode_raw IS NULL OR TRIM(postcode_raw) = '' THEN 'UNKNOWN'
+      ELSE UPPER(TRIM(postcode_raw))
+    END AS postcode_clean,
+    CASE
+      WHEN LOWER(TRIM(COALESCE(acquisition_channel, ''))) = 'socail media' THEN 'Social Media'
+      ELSE TRIM(COALESCE(acquisition_channel, ''))
+    END AS acquisition_channel_clean
+  FROM deduped
+  WHERE rn = 1
+)
+SELECT
+  person_id,
+  full_name,
+  join_date,
+  postcode_raw,
+  acquisition_channel,
+  role_category,
+  postcode_clean,
+  CASE
+    WHEN postcode_clean = 'UNKNOWN' THEN 'UNKNOWN'
+    WHEN INSTR(postcode_clean, ' ') > 0
+      AND LENGTH(SUBSTR(postcode_clean, 1, INSTR(postcode_clean, ' ') - 1)) > 2
+      THEN SUBSTR(postcode_clean, 1, INSTR(postcode_clean, ' ') - 1)
+    WHEN INSTR(postcode_clean, ' ') > 0
+      THEN SUBSTR(postcode_clean, 1, INSTR(postcode_clean, ' ') - 1)
+    ELSE postcode_clean
+  END AS postcode_prefix,
+  acquisition_channel_clean,
+  flag_missing_postcode,
+  CASE
+    WHEN flag_missing_postcode = 1 THEN 'Missing Postcode'
+    ELSE 'Clean'
+  END AS data_quality_status
+FROM normalized;
