@@ -1,0 +1,37 @@
+SELECT
+    person_id,
+    full_name,
+    join_date,
+    role_category,
+    postcode_clean,
+    postcode_prefix,
+    acquisition_channel_clean,
+    flag_missing_postcode,
+    referral,
+    birth_year,
+    occupation,
+    ethnicity,
+    location,
+    volunteer_motivation,
+    CASE
+        WHEN volunteer_motivation IN (
+            'Academic / Veterinary course requirement',
+            'Gaining work experience / CV building',
+            'Company CSR / Team volunteering'
+        ) THEN 'Academic & Career'
+        WHEN volunteer_motivation IN (
+            'Love of animals / Animal welfare',
+            'Can''t own a pet right now',
+            'Honouring a past pet'
+        ) THEN 'Animal Connection & Welfare'
+        WHEN volunteer_motivation IN (
+            'Giving back to the local community',
+            'Socialising / Meeting new people',
+            'Recommended by friends / family'
+        ) THEN 'Social & Community'
+        WHEN volunteer_motivation = 'Mental health & staying active'
+            THEN 'Personal Wellbeing'
+        ELSE 'Other / Unspecified'
+    END AS volunteer_motivation_group
+FROM dim_supporters_volunteers_clean
+WHERE role_category <> 'Donor Only';
